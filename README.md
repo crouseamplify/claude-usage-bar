@@ -17,7 +17,7 @@ Data is read directly from Claude Code's local session files (`~/.claude/project
 
 ## Install
 
-1. Download `Claude-Usage-Bar-x.x.x.dmg` from [Releases](https://github.com/chrisrouse/claude-usagage-bar/releases)
+1. Download `Claude-Usage-Bar-x.x.x.dmg` from [Releases](https://github.com/crouseamplify/claude-usage-bar/releases)
 2. Open the DMG and drag **Claude Usage Bar** to your Applications folder
 3. Launch from Applications
 
