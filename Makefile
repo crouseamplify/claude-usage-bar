@@ -11,6 +11,11 @@ BUILD_DIR   = dist
 APP_BUNDLE  = $(BUILD_DIR)/$(APP_NAME).app
 BINARY_NAME = ClaudeUsageBar
 
+# SwiftPM's build system stamps the binary with the deployment target as its SDK version,
+# which makes macOS apply legacy window behaviour. Stamp the real SDK version instead.
+SDK_VERSION = $(shell xcrun --sdk macosx --show-sdk-version)
+LINK_FLAGS  = -Xlinker -platform_version -Xlinker macos -Xlinker 13.0 -Xlinker $(SDK_VERSION)
+
 .PHONY: all app dmg release clean
 
 all: dmg
@@ -18,7 +23,7 @@ all: dmg
 ## Build the .app bundle from Swift sources
 app:
 	@echo "→ Building Swift release binary…"
-	swift build -c release 2>&1
+	swift build -c release $(LINK_FLAGS) 2>&1
 	@echo "→ Assembling .app bundle…"
 	@rm -rf "$(APP_BUNDLE)"
 	@mkdir -p "$(APP_BUNDLE)/Contents/MacOS"
