@@ -9,6 +9,7 @@ struct SessionMessage: Decodable {
 }
 
 struct APIMessage: Decodable {
+    let id: String?
     let model: String?
     let usage: TokenUsage?
 }
