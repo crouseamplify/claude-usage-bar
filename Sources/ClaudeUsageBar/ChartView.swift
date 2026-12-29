@@ -31,7 +31,7 @@ struct ChartView: View {
     var body: some View {
         VStack(spacing: 0) {
             chartHeader
-            Divider().overlay(Color.white.opacity(0.08))
+            Divider()
             BarChart(points: points, period: period, hoveredIndex: $hoveredIndex)
                 .padding(.horizontal, 12)
                 .padding(.top, 10)
@@ -159,7 +159,7 @@ private struct BarChart: View {
             Spacer()
             Text("$0")
         }
-        .font(.system(size: 9))
+        .font(.system(size: 10))
         .foregroundStyle(.secondary)
         .frame(width: yLabelWidth, height: chartHeight)
     }
@@ -174,7 +174,7 @@ private struct BarChart: View {
                     p.move(to: CGPoint(x: 0, y: y))
                     p.addLine(to: CGPoint(x: geo.size.width, y: y))
                 }
-                .stroke(Color.white.opacity(fraction == 0 ? 0.15 : 0.07), lineWidth: 1)
+                .stroke(Color.primary.opacity(fraction == 0 ? 0.15 : 0.07), lineWidth: 1)
             }
         }
     }
@@ -200,6 +200,9 @@ private struct BarChart: View {
                 .frame(maxWidth: .infinity, maxHeight: chartHeight)
                 .contentShape(Rectangle())
                 .onHover { hoveredIndex = $0 ? i : nil }
+                .accessibilityElement()
+                .accessibilityLabel(Text(point.date, format: .dateTime.weekday(.wide).month(.wide).day()))
+                .accessibilityValue("\(UsageMonitor.fmtCost(point.usage.estimatedCost)), \(point.usage.messageCount) messages")
             }
         }
     }
@@ -210,10 +213,11 @@ private struct BarChart: View {
         HStack(spacing: 2) {
             ForEach(Array(points.enumerated()), id: \.offset) { i, point in
                 Text(shouldShowLabel(i) ? xLabel(for: point.date) : "")
-                    .font(.system(size: 9))
+                    .font(.system(size: 10))
                     .foregroundStyle(hoveredIndex == i ? .primary : .secondary)
-                    .frame(maxWidth: .infinity)
                     .lineLimit(1)
+                    .fixedSize()
+                    .frame(maxWidth: .infinity)
             }
         }
     }

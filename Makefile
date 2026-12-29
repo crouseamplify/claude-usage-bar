@@ -21,6 +21,7 @@ LINK_FLAGS  = -Xlinker -platform_version -Xlinker macos -Xlinker 13.0 -Xlinker $
 all: dmg
 
 ## Build the .app bundle from Swift sources
+## (actool gets full paths: its background service can resolve relative ones elsewhere)
 app:
 	@echo "→ Building Swift release binary…"
 	swift build -c release $(LINK_FLAGS) 2>&1
@@ -30,7 +31,12 @@ app:
 	@mkdir -p "$(APP_BUNDLE)/Contents/Resources"
 	@cp ".build/release/$(BINARY_NAME)" "$(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)"
 	@install_name_tool -add_rpath "@executable_path/../Frameworks" "$(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)"
-	@cp assets/AppIcon.icns "$(APP_BUNDLE)/Contents/Resources/AppIcon.icns" 2>/dev/null || true
+	@xcrun actool "$(CURDIR)/assets/AppIcon.icon" --compile "$(CURDIR)/$(APP_BUNDLE)/Contents/Resources" --app-icon AppIcon \
+		--platform macosx --minimum-deployment-target 13.0 \
+		--output-partial-info-plist "$(CURDIR)/.build/icon-info.plist" >/dev/null 2>&1 \
+		&& test -f "$(APP_BUNDLE)/Contents/Resources/Assets.car" \
+		|| echo "⚠️  Layered icon not built, using the old one. Try: sudo xcodebuild -runFirstLaunch"
+	@cp assets/AppIcon.icns "$(APP_BUNDLE)/Contents/Resources/AppIcon.icns"
 	@cp assets/StatusIcon.png "$(APP_BUNDLE)/Contents/Resources/StatusIcon.png" 2>/dev/null || true
 	@cp assets/StatusIcon@2x.png "$(APP_BUNDLE)/Contents/Resources/StatusIcon@2x.png" 2>/dev/null || true
 	@mkdir -p "$(APP_BUNDLE)/Contents/Frameworks"
@@ -48,6 +54,7 @@ app:
   <key>CFBundleShortVersionString</key><string>$(VERSION)</string>\n\
   <key>CFBundleExecutable</key>        <string>$(APP_NAME)</string>\n\
   <key>CFBundleIconFile</key>          <string>AppIcon</string>\n\
+  <key>CFBundleIconName</key>          <string>AppIcon</string>\n\
   <key>CFBundlePackageType</key>       <string>APPL</string>\n\
   <key>LSMinimumSystemVersion</key>    <string>13.0</string>\n\
   <key>LSUIElement</key>               <true/>\n\

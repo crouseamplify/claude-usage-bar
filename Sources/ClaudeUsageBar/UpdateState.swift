@@ -1,10 +1,6 @@
 import Foundation
 import Sparkle
 
-extension Notification.Name {
-    static let openSettingsFromMenu = Notification.Name("openSettingsFromMenu")
-}
-
 final class UpdateState: NSObject, ObservableObject, SPUUpdaterDelegate {
     @Published var updateAvailable = false
 

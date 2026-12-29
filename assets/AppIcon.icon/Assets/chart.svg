@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Filled shapes only: macOS recolors fills for the dark icon, which breaks strokes. -->
+  <path fill="#fff" fill-rule="evenodd" d="M263 192H761A106.500 106.500 0 0 1 867.500 298.500V725.500A106.500 106.500 0 0 1 761 832H263A106.500 106.500 0 0 1 156.500 725.500V298.500A106.500 106.500 0 0 1 263 192ZM263 263A35.500 35.500 0 0 0 227.500 298.500V725.500A35.500 35.500 0 0 0 263 761H761A35.500 35.500 0 0 0 796.500 725.500V298.500A35.500 35.500 0 0 0 761 263Z"/>
+  <rect fill="#fff" x="334.500" y="405.500" width="71" height="284" rx="35.500"/>
+  <rect fill="#fff" x="476.500" y="476.500" width="71" height="213" rx="35.500"/>
+  <rect fill="#fff" x="618.500" y="334.500" width="71" height="355" rx="35.500"/>
+</svg>

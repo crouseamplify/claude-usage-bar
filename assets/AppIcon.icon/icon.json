@@ -1,0 +1,11 @@
+{
+  "fill" : { "solid" : "srgb:0.96078,0.45490,0.12941,1.00000" },
+  "groups" : [
+    {
+      "layers" : [ { "image-name" : "chart.svg", "name" : "chart" } ],
+      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    }
+  ],
+  "supported-platforms" : { "squares" : [ "macOS" ] }
+}

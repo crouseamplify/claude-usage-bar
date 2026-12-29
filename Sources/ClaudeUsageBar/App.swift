@@ -1,20 +1,5 @@
 import SwiftUI
-import ServiceManagement
 import Sparkle
-
-private func openStartupPrompt() {
-    let alert = NSAlert()
-    alert.messageText = "Open at Login?"
-    alert.informativeText = "Would you like Claude Usage Bar to launch automatically when you log in?"
-    alert.addButton(withTitle: "Yes, Add to Login Items")
-    alert.addButton(withTitle: "Not Now")
-    alert.icon = NSImage(named: "AppIcon")
-
-    if alert.runModal() == .alertFirstButtonReturn {
-        try? SMAppService.mainApp.register()
-    }
-    AppSettings.shared.hasPromptedStartup = true
-}
 
 private let statusIcon: NSImage = {
     let img = NSImage(size: NSSize(width: 18, height: 18))
@@ -48,12 +33,6 @@ struct ClaudeUsageBarApp: App {
             updaterDelegate: state,
             userDriverDelegate: nil
         )
-        if !AppSettings.shared.hasPromptedStartup {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                NSApp.activate(ignoringOtherApps: true)
-                openStartupPrompt()
-            }
-        }
     }
 
     var body: some Scene {
@@ -71,11 +50,9 @@ struct ClaudeUsageBarApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        WindowGroup("Settings", id: "settings") {
-            SettingsView()
+        Settings {
+            SettingsView(updater: updaterController.updater)
         }
-        .windowResizability(.contentSize)
-        .windowStyle(.titleBar)
     }
 }
 

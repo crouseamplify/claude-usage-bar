@@ -1,4 +1,5 @@
 import SwiftUI
+import ServiceManagement
 import Sparkle
 
 private enum ViewTab { case overview, projects }
@@ -7,7 +8,6 @@ struct MenuView: View {
     @EnvironmentObject var monitor: UsageMonitor
     @EnvironmentObject var updateState: UpdateState
     @ObservedObject private var s = AppSettings.shared
-    @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
     var updater: SPUUpdater?
 
@@ -26,17 +26,15 @@ struct MenuView: View {
                 projectsContent
             }
 
+            if !s.hasPromptedStartup && SMAppService.mainApp.status != .enabled {
+                loginPrompt
+            }
+
             footer
         }
         .frame(width: 300)
-        .background(.ultraThinMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .menuBackground()
         .onAppear { monitor.refreshIfNeeded() }
-        .onReceive(NotificationCenter.default.publisher(for: .openSettingsFromMenu)) { _ in
-            dismiss()
-            openWindow(id: "settings")
-            NSApp.activate(ignoringOtherApps: true)
-        }
     }
 
     // MARK: - Header
@@ -51,6 +49,7 @@ struct MenuView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Back to all projects")
                 .padding(.trailing, 4)
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -80,6 +79,7 @@ struct MenuView: View {
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Refresh")
             .keyboardShortcut("r")
         }
         .padding(.horizontal, 14)
@@ -90,7 +90,7 @@ struct MenuView: View {
 
     private var tabBar: some View {
         VStack(spacing: 0) {
-            Divider().overlay(Color.white.opacity(0.08))
+            Divider()
             HStack(spacing: 4) {
                 tabButton("Overview", tab: .overview)
                 tabButton("Projects", tab: .projects)
@@ -98,7 +98,7 @@ struct MenuView: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            Divider().overlay(Color.white.opacity(0.08))
+            Divider()
         }
     }
 
@@ -116,6 +116,7 @@ struct MenuView: View {
                 .clipShape(Capsule())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selectedTab == tab ? .isSelected : [])
     }
 
     // MARK: - Overview tab
@@ -199,7 +200,7 @@ struct MenuView: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
 
-            Divider().overlay(Color.white.opacity(0.08))
+            Divider()
 
             if sorted.isEmpty {
                 Text(projectSearch.isEmpty ? "No projects found" : "No matches")
@@ -211,7 +212,7 @@ struct MenuView: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         ForEach(Array(sorted.enumerated()), id: \.element.key) { i, item in
-                            if i > 0 { Divider().overlay(Color.white.opacity(0.06)) }
+                            if i > 0 { Divider() }
                             ProjectRow(
                                 name: item.value.displayName,
                                 today: item.value.today.estimatedCost,
@@ -396,11 +397,32 @@ struct MenuView: View {
         return stripped.prefix(1).uppercased() + stripped.dropFirst()
     }
 
+    // MARK: - Login prompt (shown until answered)
+
+    private var loginPrompt: some View {
+        VStack(spacing: 0) {
+            Divider()
+            HStack(spacing: 6) {
+                Text("Open at login?")
+                    .font(.system(size: 12))
+                Spacer()
+                Button("Not Now") { s.hasPromptedStartup = true }
+                Button("Turn On") {
+                    try? SMAppService.mainApp.register()
+                    s.hasPromptedStartup = true
+                }
+            }
+            .controlSize(.small)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+        }
+    }
+
     // MARK: - Footer
 
     private var footer: some View {
         VStack(spacing: 0) {
-            Divider().overlay(Color.white.opacity(0.08))
+            Divider()
 
             Group {
                 if s.refreshMode == .realTime {
@@ -410,11 +432,11 @@ struct MenuView: View {
                 }
             }
             .font(.system(size: 10))
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .center)
             .padding(.vertical, 6)
 
-            Divider().overlay(Color.white.opacity(0.08))
+            Divider()
 
             FooterMenuItem(
                 label: updateState.updateAvailable ? "Update Available" : "Check for Updates…",
@@ -423,10 +445,16 @@ struct MenuView: View {
                 updater?.checkForUpdates()
             }
 
-            FooterMenuItem(label: "Settings…", shortcut: "⌘,") {
-                dismiss()
-                openWindow(id: "settings")
-                NSApp.activate(ignoringOtherApps: true)
+            Group {
+                if #available(macOS 14, *) {
+                    SettingsMenuItem { dismiss() }
+                } else {
+                    FooterMenuItem(label: "Settings…", shortcut: "⌘,") {
+                        dismiss()
+                        NSApp.activate(ignoringOtherApps: true)
+                        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                    }
+                }
             }
             .keyboardShortcut(",")
 
@@ -434,11 +462,12 @@ struct MenuView: View {
                 NSApplication.shared.terminate(nil)
             }
             .keyboardShortcut("q")
+            .padding(.bottom, 5)
         }
     }
 
     private var separator: some View {
-        Divider().overlay(Color.white.opacity(0.08))
+        Divider()
     }
 
     private func costColor(_ cost: Double) -> Color {
@@ -447,6 +476,31 @@ struct MenuView: View {
         case 15..<30:  return Color.orange
         default:       return Color.red
         }
+    }
+}
+
+// MARK: - Shared styling
+
+private extension View {
+    /// macOS 26 and later draw the menu's Liquid Glass background themselves.
+    @ViewBuilder
+    func menuBackground() -> some View {
+        if #available(macOS 26, *) {
+            self
+        } else {
+            background(.ultraThinMaterial)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+    }
+
+    /// Inset, rounded hover highlight like the one in system menus. The two paddings
+    /// add up to the 14-point margin used by the rest of the menu.
+    func menuRowHighlight(_ hovered: Bool) -> some View {
+        padding(.horizontal, 9)
+            .frame(maxWidth: .infinity)
+            .background(hovered ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+            .padding(.horizontal, 5)
+            .contentShape(Rectangle())
     }
 }
 
@@ -481,13 +535,10 @@ private struct ProjectRow: View {
                 }
                 Image(systemName: "chevron.right")
                     .font(.system(size: 10))
-                    .foregroundStyle(hovered ? Color.white.opacity(0.5) : Color.secondary.opacity(0.4))
+                    .foregroundStyle(hovered ? Color.white.opacity(0.5) : Color.secondary)
             }
-            .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .frame(maxWidth: .infinity)
-            .background(hovered ? Color.accentColor : Color.clear)
-            .contentShape(Rectangle())
+            .menuRowHighlight(hovered)
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
@@ -533,6 +584,21 @@ private struct TokenRow: View {
 
 // MARK: - Footer menu item
 
+/// A separate view because `openSettings` only exists on macOS 14 and later.
+@available(macOS 14, *)
+private struct SettingsMenuItem: View {
+    let dismissMenu: () -> Void
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some View {
+        FooterMenuItem(label: "Settings…", shortcut: "⌘,") {
+            dismissMenu()
+            openSettings()
+            NSApp.activate(ignoringOtherApps: true)
+        }
+    }
+}
+
 private struct FooterMenuItem: View {
     let label: String
     var shortcut: String? = nil
@@ -555,15 +621,12 @@ private struct FooterMenuItem: View {
                 if let shortcut {
                     Text(shortcut)
                         .font(.system(size: 12))
-                        .foregroundStyle(hovered ? Color.white.opacity(0.7) : Color.secondary.opacity(0.5))
+                        .foregroundStyle(hovered ? Color.white.opacity(0.7) : Color.secondary)
                 }
             }
-            .padding(.horizontal, 14)
             .padding(.vertical, 6)
-            .frame(maxWidth: .infinity)
-            .background(hovered ? Color.accentColor : Color.clear)
+            .menuRowHighlight(hovered)
             .foregroundStyle(hovered ? .white : .primary)
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
