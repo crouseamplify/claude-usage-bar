@@ -101,7 +101,11 @@ struct UsageReader {
             let tokenUsage = message.usage
             let projectKey = message.projectKey
             let day = String(message.timestamp.prefix(10))
-            let pricing = ModelPricing.forModel(message.model, messageDate: parseTimestamp(message.timestamp) ?? Date())
+            let pricing = ModelPricing.forModel(
+                message.model,
+                messageDate: parseTimestamp(message.timestamp) ?? Date(),
+                promptTokens: tokenUsage.promptTokens
+            )
 
             if day == buckets.today {
                 summary.today.add(tokenUsage: tokenUsage, pricing: pricing)

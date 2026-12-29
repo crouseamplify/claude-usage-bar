@@ -358,13 +358,17 @@ struct MenuView: View {
 
     private func shortModelName(_ model: String) -> String {
         let map: [String: String] = [
+            "claude-fable-5-2": "Fable 5.2",
             "claude-fable-5-1": "Fable 5.1",
             "claude-fable-5": "Fable 5",
+            "claude-mythos-5-2": "Mythos 5.2",
             "claude-mythos-5-1": "Mythos 5.1",
             "claude-mythos-5": "Mythos 5",
+            "claude-opus-5-6": "Opus 5.6",
             "claude-opus-5-5": "Opus 5.5",
             "claude-opus-5": "Opus 5",
             "claude-opus-4-8": "Opus 4.8",
+            "claude-sonnet-5-6": "Sonnet 5.6",
             "claude-sonnet-5-5": "Sonnet 5.5",
             "claude-sonnet-5": "Sonnet 5",
             "claude-opus-4-7":             "Opus 4.7",
@@ -378,6 +382,7 @@ struct MenuView: View {
             "claude-sonnet-4-0":           "Sonnet 4",
             "claude-sonnet-3-7":           "Sonnet 3.7",
             "claude-sonnet-3-7-20250219":  "Sonnet 3.7",
+            "claude-haiku-5-5": "Haiku 5.5",
             "claude-haiku-4-5":            "Haiku 4.5",
             "claude-haiku-4-5-20251001":   "Haiku 4.5",
             "claude-haiku-3-5":            "Haiku 3.5",
