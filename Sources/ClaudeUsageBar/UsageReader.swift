@@ -19,7 +19,9 @@ struct UsageReader {
         ) {
             for case let url as URL in enumerator {
                 guard url.pathExtension == "jsonl" else { continue }
-                let projectFolder = url.deletingLastPathComponent().lastPathComponent
+                // First folder below projects/; subagent transcripts are nested deeper. Counting back
+                // by level still works when the enumerator returns symlink-resolved paths.
+                let projectFolder = url.pathComponents[url.pathComponents.count - enumerator.level]
                 parseJSONL(at: url, projectKey: projectFolder, summary: &summary, messages: &messages)
             }
         }
